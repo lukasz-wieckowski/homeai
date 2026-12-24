@@ -520,7 +520,7 @@ Heat Zones. Termostat ma własny harmonogram tygodniowy; HomeAI nigdy nie ma wł
   | goście | części wspólne | `comfort` |
   | praca z domu | miejsce pracy osoby | `comfort` |
   | choroba | wszędzie | `comfort` |
-  | nikogo w domu od godziny (ustawienie) | wszędzie, aż ktoś wróci | `eco` |
+  | nikogo w domu od godziny (ustawienie) | wszędzie, aż ktoś wróci | `eco` albo harmonogram, gdy ma chłodniej |
   | ktoś aktywny w pokoju (encja z etykietą *HomeAI: activity*, np. moc przy biurku powyżej 20 W) | ten pokój | `comfort` albo niższy limit zaworu |
 
   Każde nadpisanie trafia do termostatu ze `source: homeai` i powodem, przez politykę jako działanie na urządzeniu

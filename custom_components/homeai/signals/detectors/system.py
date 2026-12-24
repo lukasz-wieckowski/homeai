@@ -318,6 +318,13 @@ class UpdatesDetector(Detector):
         ]
 
 
+def _refused_call(record: dict) -> bool:
+    """Home Assistant logs a call it refused (bad input, no permission) as an error; the caller got the answer."""
+    return record.get("name") == "homeassistant.components.websocket_api.http.connection" and not record.get(
+        "exception"
+    )
+
+
 class LogDetector(Detector):
     """Errors in Home Assistant's log within the last day, and automations whose last run failed."""
 
@@ -332,6 +339,7 @@ class LogDetector(Detector):
             if r.get("level") in ("ERROR", "CRITICAL")
             and (r.get("timestamp") or 0) > horizon
             and not str(r.get("name", "")).startswith("custom_components.homeai")
+            and not _refused_call(r)
         ]
         if errors and int(ctx.settings.get("detectors.log.min_errors")) <= len(errors):
             newest = max(errors, key=lambda r: r.get("timestamp") or 0)

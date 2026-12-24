@@ -261,6 +261,124 @@ async def test_nobody_home_goes_eco_until_someone_is_back(hass: HomeAssistant, f
     assert len(heat.calls_of("remove_override")) == 3 and all(not v for v in heat.overrides.values())
 
 
+TEMPS = {"comfort": 21.0, "eco": 19.0, "sleep": 17.0, "away": 15.0}
+
+
+def set_climate(hass: HomeAssistant, entity_id: str, **attrs: Any) -> None:
+    old = hass.states.get(entity_id).attributes
+    hass.states.async_set(entity_id, "heat", {**old, "preset_temperatures": TEMPS, **attrs})
+
+
+def leave(hass: HomeAssistant) -> None:
+    hass.states.async_set("person.anna", "not_home", {"friendly_name": "Anna"})
+    hass.states.async_set("person.ben", "not_home", {"friendly_name": "Ben"})
+
+
+def sent(heat: FakeHeat, entity_id: str) -> list[str | float]:
+    calls = [c.data for c in heat.calls_of("add_override") if entity_id in c.data["entity_id"]]
+    return [d.get("preset_mode") or d["temperature"] for d in calls]
+
+
+async def test_an_empty_home_is_never_warmer_than_its_schedule(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    freezer.move_to(local("2026-11-18T23:00:00"))
+    rt, heat = await thermostats_rt(hass, {"heating.nobody_home_minutes": 30})
+    module = rt.module("thermostats")
+    set_climate(hass, "climate.bedroom", temperature=17.0, preset_mode="sleep", source="schedule")
+    leave(hass)
+    await hass.async_block_till_done()
+    freezer.tick(timedelta(minutes=31))
+    await module.reconcile()
+    assert sent(heat, "climate.bedroom") == ["sleep"]
+    [oid] = heat.overrides["climate.bedroom"]
+    set_climate(hass, "climate.bedroom", temperature=17.0, preset_mode="sleep", source="override", override_id=oid)
+    rt.settings.set("policy.actor_heating_r2", "propose", confirmed=True)
+    for hour in range(7):
+        freezer.move_to(local(f"2026-11-19T0{hour}:29:00"))
+        await module.reconcile()
+    assert set(sent(heat, "climate.bedroom")) == {"sleep"}
+    freezer.move_to(local("2026-11-19T06:31:00"))
+    await module.reconcile()
+    assert sent(heat, "climate.bedroom")[-1] == "eco"
+    for hour in range(7, 23):
+        freezer.move_to(local(f"2026-11-19T{hour:02}:31:00"))
+        await module.reconcile()
+    assert sent(heat, "climate.bedroom")[-1] == "sleep"
+    assert list(heat.overrides["climate.bedroom"]) == [oid]
+    assert rt.module("approvals").pending() == []
+
+
+async def test_an_empty_home_keeps_a_cooler_manual_setting(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    freezer.move_to(NOW)
+    rt, heat = await thermostats_rt(hass, {"heating.nobody_home_minutes": 30})
+    module = rt.module("thermostats")
+    heat.enabled = False
+    set_climate(hass, "climate.bedroom", temperature=16.0, preset_mode="none", source="manual")
+    set_climate(hass, "climate.living", temperature=22.0, preset_mode="none", source="manual")
+    leave(hass)
+    await hass.async_block_till_done()
+    freezer.tick(timedelta(minutes=31))
+    await module.reconcile()
+    assert sent(heat, "climate.bedroom") == [16.0]
+    assert sent(heat, "climate.living") == ["eco"]
+    [oid] = heat.overrides["climate.bedroom"]
+    set_climate(hass, "climate.bedroom", source="override", override_id=oid)
+    for _ in range(3):
+        freezer.tick(timedelta(hours=1))
+        await module.reconcile()
+    assert set(sent(heat, "climate.bedroom")) == {16.0}
+    assert any("16 °C" in e["text"] for e in rt.journal.recent(50))
+
+
+async def test_a_cooler_hold_counts_until_the_next_block(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    freezer.move_to(local("2026-11-18T21:50:00"))
+    rt, heat = await thermostats_rt(hass, {"heating.nobody_home_minutes": 30})
+    module = rt.module("thermostats")
+    heat.weekly["climate.bedroom"] = [
+        {"days": ["wed"], "time": "06:30", "preset_mode": "comfort"},
+        {"days": ["wed"], "time": "23:00", "temperature": 20.0},
+    ]
+    set_climate(hass, "climate.bedroom", temperature=16.0, preset_mode="none", source="hold")
+    leave(hass)
+    await hass.async_block_till_done()
+    freezer.tick(timedelta(minutes=31))
+    await module.reconcile()
+    [oid] = heat.overrides["climate.bedroom"]
+    set_climate(hass, "climate.bedroom", source="override", override_id=oid)
+    freezer.move_to(local("2026-11-18T23:01:00"))
+    await module.reconcile()
+    assert sent(heat, "climate.bedroom") == [16.0, "eco"]
+
+
+async def test_a_trip_and_guests_with_a_cooler_schedule(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    freezer.move_to(local("2026-11-18T23:00:00"))
+    rt, heat = await thermostats_rt(hass, {"heating.away_preset": "eco"})
+    module, exceptions = rt.module("thermostats"), rt.module("presence_exceptions")
+    for entity_id in ("climate.living", "climate.bedroom"):
+        set_climate(hass, entity_id, temperature=17.0, preset_mode="sleep", source="schedule")
+    await hass.async_block_till_done()
+    exceptions.save({"kind": "vacation", "start": "2026-11-18T22:00:00", "end": "2026-11-22"})
+    await module.reconcile()
+    assert sent(heat, "climate.bedroom") == ["sleep"]
+    exceptions.save({"kind": "guests", "start": "2026-11-18T22:00:00", "end": "2026-11-19T02:00:00"})
+    await module.reconcile()
+    assert sent(heat, "climate.living")[-2:] == ["comfort", "sleep"]
+    assert heat.calls_of("add_override")[-1].data["start"].startswith("2026-11-19T02:00")
+
+
+def test_block_at() -> None:
+    week = [
+        {"days": ["mon"], "time": "06:30", "preset_mode": "comfort"},
+        {"days": ["mon"], "time": "22:30", "preset_mode": "sleep"},
+    ]
+    monday = datetime(2026, 11, 16)
+    assert contract.block_at(week, monday.replace(hour=6, minute=30))[1]["preset_mode"] == "comfort"
+    assert contract.block_at(week, monday.replace(hour=6, minute=29)) == ("2026-11-09 22:30", week[1])
+    assert contract.block_at(week, monday + timedelta(days=5)) == ("2026-11-16 22:30", week[1])
+    assert contract.block_at([], monday) is None
+
+
 # ——— Policy: observation, proposals, people's say ———
 async def test_observation_period_only_notes(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
     freezer.move_to(NOW)

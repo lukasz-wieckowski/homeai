@@ -122,6 +122,10 @@ homeai_schedule:
   (section *Heating*). Calendar reasons are sent ahead (*Send overrides ahead*), so the thermostat can heat up in
   time; reasons without a known end (nobody home, vacation mode, activity) run a few hours ahead, are renewed, and
   carry `open_end` where the thermostat supports it.
+- **Never warmer than the schedule.** Overrides for a trip, vacation mode and nobody home save heat. While the schedule
+  (or, until its next block, a manual setting) is cooler than their preset, the override carries that lower
+  `preset_mode` or `temperature` and changes with the schedule's blocks. HomeAI needs to know what the presets mean:
+  from `preset_temperatures`, or learned from the thermostat's states.
 - **Rooms.** The thermostat's rooms come from `homeai_schedule.areas` (`{version: 1, domain: …, areas: [living_room,
   kitchen]}`), else from its entity or device area.
 - **Valve limit.** For activity, HomeAI can lower a valve limit instead of setting an override: a `number` of the

@@ -27,6 +27,7 @@ the next block of the schedule. HomeAI's overrides carry `source: homeai` and a 
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime, timedelta
 import hashlib
 import re
 from typing import Any
@@ -198,6 +199,17 @@ def canonical_week(weekly: list[Any]) -> list[dict[str, Any]] | None:
     if any(b is None for b in blocks):
         return None
     return sorted(blocks, key=lambda b: (b["time"], DAYS.index(b["days"][0])))  # type: ignore[index]
+
+
+def block_at(week: list[dict[str, Any]], now: datetime) -> tuple[str, dict[str, Any]] | None:
+    """The block the week holds at local time `now`, with the date and time it started."""
+    for back in range(8):
+        day = now.date() - timedelta(days=back)
+        blocks = [b for b in week if DAYS[day.weekday()] in b["days"] and (back or b["time"] <= f"{now:%H:%M}")]
+        if blocks:
+            block = max(blocks, key=lambda b: b["time"])
+            return f"{day.isoformat()} {block['time']}", block
+    return None
 
 
 def week_hash(weekly: list[Any]) -> str:

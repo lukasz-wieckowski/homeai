@@ -22,6 +22,12 @@ All notable changes to HomeAI are documented here. The project follows
 - Editing someone's presence exception, also in the calendar, keeps its author (#29).
 - A signal that several entities of one device publish in `homeai_signals` counts once, and their problem sensor is
   not reported again.
+- An empty home is never warmer than its schedule: the overrides for trips, vacation mode and nobody home keep the
+  schedule's (or a manual) temperature while it is below their preset.
+- Plants say what is wrong (“soil moisture 61% (max. 60%)”), also with integrations that publish a `problems` list, and
+  several plants in one situation are listed by name.
+- Calls that Home Assistant refused for wrong input no longer count as errors in the log.
+- `homeai/settings/set` returns the scope it wrote as `source`; a wrong time in a plan entry says `when.time is HH:MM`.
 
 ## [1.7.1]
 

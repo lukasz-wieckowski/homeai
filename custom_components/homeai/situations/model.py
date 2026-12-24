@@ -108,8 +108,8 @@ class Situation:
         same = [s for s in self.signals.values() if s.kind == p.kind]
         if len(same) > 1 and i18n.has(lang, f"signals|{p.kind}|title_many"):
             names = [str(s.data.get("name") or s.data.get("where") or "") for s in same]
-            return i18n.text(lang, f"signals|{p.kind}|title_many", count=len(same), names=names, **_data(p))
-        title = i18n.text(lang, f"signals|{p.kind}|title", **_data(p))
+            return i18n.text(lang, f"signals|{p.kind}|title_many", count=len(same), names=names, **_data(p, lang))
+        title = i18n.text(lang, f"signals|{p.kind}|title", **_data(p, lang))
         others = len(self.signals) - 1
         return title if others <= 0 else i18n.text(lang, "situation|and_more", title=title, count=others)
 
@@ -119,10 +119,13 @@ class Situation:
             return ""
         if p.kind in ("external", "custom"):
             return str(p.data.get("description", ""))
+        same = [s for s in self.signals.values() if s.kind == p.kind]
+        if len(same) > 1 and i18n.has(lang, item := f"signals|{p.kind}|description_item"):
+            return "; ".join(i18n.text(lang, item, **_data(s, lang)) for s in same)
         key = f"signals|{p.kind}|description"
         if (variant := p.data.get("variant")) and i18n.has(lang, f"{key}_{variant}"):
             key = f"{key}_{variant}"  # e.g. no backup has ever succeeded
-        return i18n.text(lang, key, **_data(p)) if i18n.has(lang, key) else ""
+        return i18n.text(lang, key, **_data(p, lang)).strip(" ·") if i18n.has(lang, key) else ""
 
     # ——— Serialisation ———
     def as_dict(self, lang: str | None = None) -> dict[str, Any]:
@@ -181,8 +184,18 @@ def _iso(t: datetime | None) -> str | None:
     return t.isoformat(timespec="seconds") if t else None
 
 
-def _data(signal: Signal) -> dict[str, Any]:
+def _problem(lang: str, item: dict[str, str]) -> str:
+    what = str(item["what"])
+    name = i18n.text(lang, f"plant|{what}") if i18n.has(lang, f"plant|{what}") else what.replace("_", " ")
+    key = f"plant|{item['status']}{'_limit' if 'value' in item and 'limit' in item else ''}"
+    return i18n.text(lang, key, name=name, value=item.get("value", ""), limit=item.get("limit", "")).replace("  ", " ")
+
+
+def _data(signal: Signal, lang: str) -> dict[str, Any]:
     data = dict(signal.data)
+    if isinstance(problems := data.get("problems"), list):
+        data["problem"] = ", ".join(_problem(lang, p) for p in problems)
+        data["problem_first"] = data["problem"][:1].upper() + data["problem"][1:]
     data.setdefault("name", "")
     data.setdefault("where", "")
     return data

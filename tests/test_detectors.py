@@ -251,3 +251,26 @@ async def test_one_signal_published_by_two_entities_of_a_device(hass: HomeAssist
     }
     rt.settings.set("detectors.external.attributes", False)
     assert found() == {"problem:binary_sensor.bedroom_zone_problem"}
+
+
+async def test_a_refused_call_is_not_a_log_error(hass: HomeAssistant, hass_ws_client) -> None:
+    from homeassistant.setup import async_setup_component
+
+    from custom_components.homeai.signals.system import async_refresh
+
+    assert await async_setup_component(hass, "system_log", {})
+    standard_home(hass)
+    rt = await setup_homeai(hass)
+    hub = rt.module("signals")
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "call_service", "domain": "homeai", "service": "acknowledge"})
+    assert not (await client.receive_json())["success"]
+    await hass.async_block_till_done()
+    await async_refresh(hass, hub.system)
+    [refused] = [r for r in hub.system.log if r["name"].startswith("homeassistant.components.websocket_api")]
+    hub.system.log = [refused]
+    hub.evaluate()
+    assert "log_errors" not in hub.signals
+    hub.system.log = [{**refused, "exception": "Traceback"}]
+    hub.evaluate()
+    assert "log_errors" in hub.signals

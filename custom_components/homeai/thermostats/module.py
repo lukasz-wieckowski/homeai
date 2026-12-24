@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -36,8 +37,8 @@ from ..policy import ActionRequest, Risk
 from ..settings import Target, parse_time
 from . import contract
 from .contract import Thermostat
-from .habits import find_shifts, shifted_week
-from .intents import Inputs, Intent, resolve, wanted
+from .habits import find_shifts, setpoint, shifted_week
+from .intents import SAVING, Inputs, Intent, resolve, wanted
 
 STORAGE_KEY = f"{DOMAIN}.thermostats"
 NEAR = timedelta(minutes=1)
@@ -74,7 +75,9 @@ class Thermostats:
         self.proposals: dict[str, dict[str, Any]] = {}  # proposal key → a proposed new week
         self.manual: dict[str, list[list[Any]]] = {}  # thermostat → [[UTC time, temperature, preset]]
         self.preset_temps: dict[str, dict[str, float]] = {}  # thermostat → preset → temperature it means
+        self.held: dict[str, dict[str, Any]] = {}  # thermostat → what it held in this block without HomeAI
         self.thermostats: dict[str, Thermostat] = {}
+        self._weeks: dict[str, tuple[datetime, list[dict[str, Any]]]] = {}
         self.last_wanted: list[Intent] = []
         self._nobody_since: datetime | None = None
         self._active_since: dict[str, datetime] = {}
@@ -94,6 +97,7 @@ class Thermostats:
         self.proposals = {k: v for k, v in (data.get("proposals") or {}).items() if isinstance(v, dict)}
         self.manual = {k: v for k, v in (data.get("manual") or {}).items() if isinstance(v, list)}
         self.preset_temps = {k: v for k, v in (data.get("preset_temps") or {}).items() if isinstance(v, dict)}
+        self.held = {k: v for k, v in (data.get("held") or {}).items() if isinstance(v, dict)}
         bus = self.hass.bus
         self._unsubs += [
             self.rt.on_tick(self._on_tick),
@@ -127,6 +131,7 @@ class Thermostats:
             "proposals": self.proposals,
             "manual": self.manual,
             "preset_temps": self.preset_temps,
+            "held": self.held,
         }
 
     def _save(self) -> None:
@@ -309,6 +314,7 @@ class Thermostats:
             self._observing = observing
             self.thermostats = contract.discover(self.hass, self.rt.world)
             intents, valves = self.wanted(now)
+            intents = await self._never_warmer(intents, now)
             self.last_wanted = intents
             try:
                 await self._overrides(intents, now)
@@ -319,6 +325,70 @@ class Thermostats:
             finally:
                 self._recheck = False
                 self._save()
+
+    async def _never_warmer(self, intents: list[Intent], now: datetime) -> list[Intent]:
+        saving = {i.entity_id for i in intents if i.kind in SAVING}
+        self.held = {e: h for e, h in self.held.items() if e in saving}
+        self._weeks = {e: w for e, w in self._weeks.items() if e in saving}
+        for entity_id in saving:
+            await self._note_held(entity_id, now)
+        return [replace(i, cooler=self._cooler(i, now)) if i.kind in SAVING else i for i in intents]
+
+    def _block(self, entity_id: str, now: datetime) -> tuple[str, dict[str, Any]] | None:
+        week = self._weeks.get(entity_id)
+        return contract.block_at(week[1], dt_util.as_local(now)) if week else None
+
+    async def _note_held(self, entity_id: str, now: datetime) -> None:
+        t = self.thermostats[entity_id]
+        state = self.hass.states.get(entity_id)
+        if not t.available or state is None:
+            return
+        known = self._weeks.get(entity_id)
+        if known is None or now - known[0] >= VERIFY_EVERY:
+            schedule = await contract.get_schedule(self.hass, t)
+            if schedule is not None:
+                week = contract.canonical_week(schedule["weekly"]) if schedule["enabled"] else []
+                self._weeks[entity_id] = (now, week or [])
+        block = self._block(entity_id, now)
+        since = block[0] if block else ""
+        if self._overridden(state, now):
+            if self.held.get(entity_id, {}).get("block") != since:
+                self.held.pop(entity_id, None)
+            return
+        temperature, preset = state.attributes.get("temperature"), state.attributes.get("preset_mode")
+        if state.state == "off" or isinstance(temperature, bool) or not isinstance(temperature, (int, float)):
+            self.held.pop(entity_id, None)
+            return
+        value = preset if preset not in (None, "none") else float(temperature)
+        self.held[entity_id] = {"block": since, "temperature": float(temperature), "value": value}
+
+    def _overridden(self, state: State, now: datetime) -> bool:
+        """HomeAI's own override is what the thermostat holds now."""
+        source = state.attributes.get("source")
+        if isinstance(source, str) and source:
+            oid = state.attributes.get("override_id")
+            return source == "override" and (not oid or oid in self.records)
+        return any(
+            r.get("entity_id") == state.entity_id
+            and r["status"] in LIVE
+            and (start := _time(r.get("start"))) is not None
+            and start <= now + NEAR
+            for r in self.records.values()
+        )
+
+    def _cooler(self, intent: Intent, now: datetime) -> str | float | None:
+        temps = self.preset_temperatures(intent.entity_id)
+        limit = temps.get(intent.preset)
+        if limit is None:
+            return None
+        options: list[tuple[float, str | float]] = []
+        found = self._block(intent.entity_id, max(intent.start, now))
+        if found and (value := setpoint(found[1], temps)) is not None:
+            options.append((value, found[1].get("preset_mode") or value))
+        if intent.start <= now + NEAR and (held := self.held.get(intent.entity_id)):
+            options.append((held["temperature"], held["value"]))
+        value, what = min(options, key=lambda o: o[0], default=(limit, None))
+        return what if value < limit else None
 
     def _end(self, intent: Intent, now: datetime) -> tuple[datetime, timedelta | None]:
         """The end sent to the thermostat and, for an end that moves on with time (open-ended or longer than 30
@@ -333,7 +403,11 @@ class Thermostats:
         t = self.thermostats[intent.entity_id]
         data: dict[str, Any] = {
             "end": _iso(dt_util.as_local(self._end(intent, now)[0])),
-            "preset_mode": intent.preset,
+            **(
+                {"temperature": intent.cooler}
+                if isinstance(intent.cooler, float)
+                else {"preset_mode": intent.cooler or intent.preset}
+            ),
             "reason": intent.reason[: contract.REASON_MAX],
             "source": contract.SOURCE,
             "override_id": intent.override_id,
@@ -402,7 +476,7 @@ class Thermostats:
             elif status == "approved":
                 await self._start(intent, now, follow_up=True)  # allowed: send it with current times
             elif status == "applied":
-                if self._same(record, intent, now):
+                if self._same(record, intent, now) and record.get("cooler") == intent.cooler:
                     continue
                 if self._by_hand_since(intent.entity_id, _time(record.get("at"))):
                     # a person took over: their change stays; HomeAI's override just runs out
@@ -424,6 +498,7 @@ class Thermostats:
     def _remember(self, record: dict[str, Any], intent: Intent, now: datetime) -> None:
         record.update(
             preset=intent.preset,
+            cooler=intent.cooler,
             start=_iso(intent.start),
             end=_iso(self._end(intent, now)[0]),
             reason=intent.reason,
@@ -857,6 +932,7 @@ class Thermostats:
                     "kind": i.kind,
                     "thermostat": i.entity_id,
                     "preset": i.preset,
+                    "cooler": i.cooler,
                     "start": _iso(i.start),
                     "end": _iso(i.end),
                 }

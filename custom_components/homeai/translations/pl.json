@@ -409,7 +409,7 @@
             },
             "data_description": {
               "detectors_watering_enabled": "Pilnuj czujników wilgotności gleby i mów, kiedy rośliny potrzebują wody.",
-              "detectors_watering_min": "Poniżej tej wilgotności gleby roślina potrzebuje wody.",
+              "detectors_watering_min": "Poniżej tej wilgotności gleby roślina potrzebuje wody. Roślina z własnym minimum (integracja Plant) używa swojego.",
               "detectors_watering_severity": "Waga 0–3 rośliny, która potrzebuje wody (0 tylko dziennik, 3 pilne; krytyczne jest tylko bezpieczeństwo)."
             }
           },
@@ -1230,7 +1230,7 @@
               "detectors_battery_safety_severity": "Waga 0–3 dla: słaba bateria w czujniku bezpieczeństwa (0 tylko dziennik, 3 pilne; krytyczne jest tylko bezpieczeństwo).",
               "detectors_consumables_percent": "Zgłaszaj materiały, którym zostało tyle życia lub mniej.",
               "detectors_consumables_severity": "Waga 0–3 dla: materiał eksploatacyjny (0 tylko dziennik, 3 pilne; krytyczne jest tylko bezpieczeństwo).",
-              "detectors_watering_min": "Poniżej tej wilgotności gleby roślina potrzebuje wody.",
+              "detectors_watering_min": "Poniżej tej wilgotności gleby roślina potrzebuje wody. Roślina z własnym minimum (integracja Plant) używa swojego.",
               "detectors_watering_severity": "Waga 0–3 rośliny, która potrzebuje wody (0 tylko dziennik, 3 pilne; krytyczne jest tylko bezpieczeństwo).",
               "detectors_problems_severity": "Waga 0–3 dla: problem urządzenia (0 tylko dziennik, 3 pilne; krytyczne jest tylko bezpieczeństwo).",
               "detectors_problems_plant_severity": "Waga 0–3 dla: problem rośliny (0 tylko dziennik, 3 pilne; krytyczne jest tylko bezpieczeństwo).",
@@ -1979,6 +1979,9 @@
     },
     "memory_not_yours": {
       "message": "Zmienić to może tylko administrator albo osoba, która to powiedziała."
+    },
+    "situation_required": {
+      "message": "Podaj ID sytuacji albo włącz „Wszystkie”, żeby objąć każdą otwartą."
     }
   },
   "entity": {
@@ -2145,11 +2148,15 @@
     },
     "acknowledge": {
       "name": "Przyjmij",
-      "description": "„Rozumiem”: zatrzymuje powiadomienia o sytuacji, albo o wszystkich otwartych, gdy nie podano żadnej.",
+      "description": "„Rozumiem”: zatrzymuje powiadomienia o sytuacji albo o wszystkich otwartych, gdy włączono „Wszystkie”.",
       "fields": {
         "situation_id": {
           "name": "ID sytuacji",
-          "description": "Puste oznacza wszystkie otwarte sytuacje."
+          "description": "Sytuacja. Pomiń tylko razem z „Wszystkie”."
+        },
+        "all": {
+          "name": "Wszystkie",
+          "description": "Każda otwarta sytuacja, także alarmy. Nie łącz z ID sytuacji."
         }
       }
     },
@@ -2159,7 +2166,11 @@
       "fields": {
         "situation_id": {
           "name": "ID sytuacji",
-          "description": "Puste oznacza wszystkie otwarte sytuacje."
+          "description": "Sytuacja. Pomiń tylko razem z „Wszystkie”."
+        },
+        "all": {
+          "name": "Wszystkie",
+          "description": "Każda otwarta sytuacja, także alarmy. Nie łącz z ID sytuacji."
         }
       }
     },
@@ -2169,7 +2180,11 @@
       "fields": {
         "situation_id": {
           "name": "ID sytuacji",
-          "description": "Puste oznacza wszystkie otwarte sytuacje."
+          "description": "Sytuacja. Pomiń tylko razem z „Wszystkie”."
+        },
+        "all": {
+          "name": "Wszystkie",
+          "description": "Każda otwarta sytuacja, także alarmy. Nie łącz z ID sytuacji."
         },
         "minutes": {
           "name": "Minuty",

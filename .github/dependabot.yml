@@ -17,6 +17,7 @@ updates:
       - dependency-name: hassil
       - dependency-name: home-assistant-intents
       - dependency-name: gazetteer-matcher
+      - dependency-name: habluetooth
   - package-ecosystem: npm
     directory: /frontend
     schedule:

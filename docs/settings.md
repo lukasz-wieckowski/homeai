@@ -147,7 +147,7 @@ What HomeAI watches and its limits.
 | **Consumable threshold** — Report consumables with this much life left or less. | `detectors.consumables.percent` | 10 | 0–100 % | area, device, entity, floor, home |  |
 | **Sensors showing usage** — Consumable sensors that show how much is used (100 = worn out) instead of what is left. | `detectors.consumables.used_up_entities` | [] |  | home | advanced |
 | **Consumable: severity** — Severity 0–3 of consumable (0 journal only, 3 urgent; only safety can be critical). | `detectors.consumables.severity` | 0 | 0–3 | area, device, entity, floor, home | advanced |
-| **Soil moisture limit** — Below this soil moisture a plant needs water. | `detectors.watering.min` | 20 | 1–90 % | area, device, entity, floor, home |  |
+| **Soil moisture limit** — Below this soil moisture a plant needs water. A plant with its own minimum (Plant integration) uses that one. | `detectors.watering.min` | 20 | 1–90 % | area, device, entity, floor, home |  |
 | **Plant watering: severity** — Severity 0–3 of a plant that needs water (0 journal only, 3 urgent; only safety can be critical). | `detectors.watering.severity` | 1 | 0–3 | area, device, entity, floor, home | advanced |
 | **Device problem: severity** — Severity 0–3 of device problem (0 journal only, 3 urgent; only safety can be critical). | `detectors.problems.severity` | 1 | 0–3 | area, device, entity, floor, home | advanced |
 | **Plant problem: severity** — Severity 0–3 of plant problem (0 journal only, 3 urgent; only safety can be critical). | `detectors.problems.plant_severity` | 1 | 0–3 | area, device, entity, floor, home | advanced |

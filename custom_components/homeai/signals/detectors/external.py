@@ -2,7 +2,8 @@
 
 Two documented ways in:
 - the `homeai.report_signal` service (stored here until cleared or expired);
-- an entity attribute `homeai_signals`: a list of {id, title, severity 0–4, category?, description?, need?}.
+- an entity attribute `homeai_signals`: a list of {id, title, severity 0–4, category?, description?, need?};
+  the same signal on several entities of one device counts once.
 """
 
 from __future__ import annotations
@@ -12,8 +13,10 @@ from dataclasses import replace
 from datetime import datetime
 from typing import Any
 
+from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
+from ...world.roles import CONTROL_DOMAINS
 from ..base import Category, DetectionContext, Detector, Need, Signal
 from .util import area_of, device_of
 
@@ -104,14 +107,20 @@ class ExternalDetector(Detector):
             out.append(signal)
         if not ctx.settings.get("detectors.external.attributes"):
             return out
-        for state in ctx.hass.states.async_all():
-            items = state.attributes.get(ATTRIBUTE)
-            if not isinstance(items, (list, tuple)):
-                continue
-            for raw in items:
+        publishers = [s for s in ctx.hass.states.async_all() if isinstance(s.attributes.get(ATTRIBUTE), (list, tuple))]
+        registry = er.async_get(ctx.hass)
+        seen: set[tuple[str, str, str]] = set()
+        for state in sorted(publishers, key=lambda s: (s.domain not in CONTROL_DOMAINS, s.entity_id)):
+            entry = registry.async_get(state.entity_id)
+            for raw in state.attributes[ATTRIBUTE]:
                 signal = parse_external(raw, source=state.entity_id, entity_id=state.entity_id)
                 if signal is None:
                     continue
+                if entry is not None and entry.device_id:
+                    key = (entry.device_id, raw["id"].strip(), signal.data["title"])
+                    if key in seen:
+                        continue
+                    seen.add(key)
                 area = area_of(ctx, state.entity_id)
                 out.append(replace(signal, area_id=area, device_id=device_of(ctx, state.entity_id)))
         return out

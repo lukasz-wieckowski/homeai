@@ -12,6 +12,8 @@ from homeassistant.util import dt as dt_util
 
 from .entity import HomeAIEntity
 
+MAX_ENTITIES = 5
+
 
 async def async_setup_entry(
     hass: HomeAssistant, entry: Any, async_add_entities: AddConfigEntryEntitiesCallback
@@ -61,9 +63,12 @@ class SituationsSensor(HomeAIEntity, SensorEntity):
             "situations": [
                 {
                     "id": s.id,
+                    "kind": s.kind,
                     "title": s.title(lang),
                     "severity": s.severity,
                     "category": s.category,
+                    "entities": s.entities[:MAX_ENTITIES],
+                    "area_id": s.primary.area_id if s.primary else None,
                     "who": s.assessment.get("who"),
                     "phase": str(s.phase),
                     "since": (s.opened_at or s.first_seen).isoformat(timespec="seconds"),

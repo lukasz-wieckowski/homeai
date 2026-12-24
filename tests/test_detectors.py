@@ -221,3 +221,33 @@ async def test_backup_age_follows_the_backup_schedule(hass: HomeAssistant) -> No
     assert not stale()
     hub.system.backup_every_hours = 24.0
     assert stale()
+
+
+async def test_one_signal_published_by_two_entities_of_a_device(hass: HomeAssistant) -> None:
+    home = standard_home(hass)
+    raw = {"id": "zone_offline", "title": "Bedroom: no thermostat responds", "severity": 2}
+    zone = home.device("Bedroom zone")
+    home.entity("climate.bedroom_zone", "heat", device=zone, attrs={"homeai_signals": [raw]})
+    home.entity(
+        "binary_sensor.bedroom_zone_problem",
+        "on",
+        device=zone,
+        device_class="problem",
+        attrs={"homeai_signals": [raw]},
+    )
+    home.entity("sensor.other_zone", "1", device=home.device("Other zone"), attrs={"homeai_signals": [raw]})
+    rt = await setup_homeai(hass)
+    hub = rt.module("signals")
+
+    def found() -> set[str]:
+        hub.evaluate()
+        return {s.id for s in hub.signals.values() if s.kind in ("external", "problem_entity")}
+
+    assert found() == {"external:climate.bedroom_zone:zone_offline", "external:sensor.other_zone:zone_offline"}
+    hass.states.async_set("climate.bedroom_zone", "unavailable", {})
+    assert found() == {
+        "external:binary_sensor.bedroom_zone_problem:zone_offline",
+        "external:sensor.other_zone:zone_offline",
+    }
+    rt.settings.set("detectors.external.attributes", False)
+    assert found() == {"problem:binary_sensor.bedroom_zone_problem"}

@@ -183,8 +183,7 @@ class Learning:
                 **habit,
                 "title": self.rt.text(
                     "learning|habit_title",
-                    what=self.rt.world.display_name(habit["entity_id"]),
-                    action=habit["service"].split(".", 1)[1],
+                    what=self._describe(habit),
                     time=habit["time"],
                     days=self.rt.text(f"learning|{habit['kind']}"),
                 ),
@@ -196,6 +195,10 @@ class Learning:
             self.rt.journal.add("decision", self.rt.text("learning|habits_found", count=len(new)))
             self._save()
         return new
+
+    def _describe(self, habit: dict[str, Any]) -> str:
+        domain, _, service = habit["service"].partition(".")
+        return self.rt.module("executor").describe(ActionRequest(domain, service, entity_ids=[habit["entity_id"]]))
 
     async def approve(self, proposal_id: str, user_id: str | None) -> dict[str, Any] | None:
         proposal = self.proposals.get(proposal_id)

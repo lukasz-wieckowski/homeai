@@ -12,8 +12,9 @@ from collections.abc import Callable
 from datetime import date, datetime, timedelta
 from typing import Any
 
-from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
+from homeassistant.const import EVENT_HOMEASSISTANT_STARTED, Platform
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_track_point_in_utc_time
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util, ulid as ulid_util
@@ -185,6 +186,8 @@ class Scheduler:
             data = action.get("data") if isinstance(action.get("data"), dict) else {}
             request = ActionRequest(domain, name, dict(data), entity_ids=entity_ids)
             request.entity_ids = self.rt.module("executor").targets(request)
+            if entry["enabled"]:
+                self._check_entities(domain, request.entity_ids)
             risk = self.rt.module("policy").risk(request)
             if risk >= Risk.R6:
                 raise PlanError("never_scheduled")
@@ -208,6 +211,16 @@ class Scheduler:
         )
         self._changed()
         return entry
+
+    def _check_entities(self, domain: str, entity_ids: list[str]) -> None:
+        registry, states = er.async_get(self.hass), self.hass.states
+        own_domain_only = domain in set(Platform) or states.async_entity_ids_count(domain) > 0
+        for entity_id in entity_ids:
+            entry = registry.async_get(entity_id)
+            if states.get(entity_id) is None and (entry is None or entry.disabled):
+                raise PlanError(f"unknown_entity:{entity_id}")
+            if own_domain_only and entity_id.partition(".")[0] not in (domain, "group"):
+                raise PlanError(f"wrong_domain:{entity_id}")
 
     def _may_add(self, user_id: str | None) -> None:
         """`schedule.who_may_add`: everyone, residents (administrators and members, not guests) or administrators."""

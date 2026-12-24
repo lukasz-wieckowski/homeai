@@ -10,3 +10,5 @@ anthropic==2.3.0
 hassil==3.12.1
 home-assistant-intents==2026.10.27
 gazetteer-matcher==1.1.0
+# Home Assistant 2026.10.4's own pin; the test harness does not work with newer releases.
+habluetooth==7.1.2

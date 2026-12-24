@@ -88,7 +88,7 @@
     "settings_imported": "Zaimportowano ustawienia ({count} {count:plural:wartość|wartości|wartości})"
   },
   "learning": {
-    "habit_title": "{what}: {action} o {time} w {days}",
+    "habit_title": "{what} o {time} w {days}",
     "habits_found": "Znaleziono nawyki do zaproponowania: {count}",
     "review_actions": "Akcje: {done} wykonane, {undone} cofnięte, {observed} tylko zaobserwowane.",
     "review_approvals": "Prośby: {approved} zatwierdzone, {denied} odrzucone, {expired} wygasłe.",
@@ -1008,7 +1008,7 @@
       "label": "Podlewanie roślin: pilnuj"
     },
     "detectors.watering.min": {
-      "description": "Poniżej tej wilgotności gleby roślina potrzebuje wody.",
+      "description": "Poniżej tej wilgotności gleby roślina potrzebuje wody. Roślina z własnym minimum (integracja Plant) używa swojego.",
       "label": "Próg wilgotności gleby"
     },
     "detectors.watering.severity": {

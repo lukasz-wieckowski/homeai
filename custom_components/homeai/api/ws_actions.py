@@ -146,6 +146,7 @@ def ws_plan(hass: HomeAssistant, connection: Conn, msg: dict[str, Any], rt: Any)
     occurrences = [
         {
             "at": t.isoformat(timespec="seconds"),
+            "end": e.get("end"),
             "entry_id": e["id"],
             "title": e["title"],
             "external": bool(e.get("external")),

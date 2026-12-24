@@ -545,7 +545,7 @@ Wszystkie presety i czasy są w opcjach (*Konfiguruj → Ogrzewanie*), presety t
 
 | Encja | Do czego |
 |---|---|
-| `sensor.homeai_situations` | Liczba otwartych spraw wymagających uwagi; atrybut `situations` z listą |
+| `sensor.homeai_situations` | Liczba otwartych spraw wymagających uwagi; atrybut `situations` z listą (tytuł, rodzaj, waga, kategoria, do pięciu encji, obszar…) |
 | `binary_sensor.homeai_attention_needed` | Włączony, gdy coś o wadze 2+ nie zostało potwierdzone |
 | `event.homeai_situation`, `event.homeai_notification` | Zdarzenia cyklu życia spraw i powiadomień dla automatyzacji i wyświetlaczy |
 | `calendar.homeai_plan`, `calendar.homeai_presence` | Plan i wyjątki obecności |
@@ -564,7 +564,7 @@ Wszystkie presety i czasy są w opcjach (*Konfiguruj → Ogrzewanie*), presety t
 | `homeai.ask` | Pyta HomeAI na koncie wywołującego; zwraca odpowiedź (`reply`, `actions`) |
 | `homeai.watch` | „Powiedz mi, kiedy”: `entity_id`, `condition` (state, not_state, above, below, changes), `value`, `message`, `hours` |
 | `homeai.report_signal` / `homeai.clear_signal` | Zgłasza albo kasuje własny sygnał (niżej) |
-| `homeai.acknowledge` / `handle` / `snooze` / `dismiss` | Reakcja na sprawę po `situation_id` |
+| `homeai.acknowledge` / `handle` / `snooze` / `dismiss` | Reakcja na sprawę po `situation_id`; wszystkie poza `dismiss` przyjmują też `all: true` dla każdej otwartej |
 | `homeai.approve` / `deny` | Decyzja w sprawie prośby o zgodę |
 | `homeai.undo` | Cofa akcję wykonaną przez HomeAI |
 | `homeai.plan_add` / `plan_remove` / `plan_skip` | Edycja planu |

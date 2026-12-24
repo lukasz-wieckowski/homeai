@@ -92,6 +92,7 @@ async def test_habit_proposal_needs_approval(hass: HomeAssistant, hass_admin_use
     learning = rt.module("learning")
     [proposal] = await learning.detect_habits({"light.ceiling": _changes("light.ceiling", 6, 40, 21)})
     assert proposal["status"] == "pending" and not rt.module("scheduler").entries
+    assert proposal["title"] == f"Turn on the light: Ceiling lamp at {proposal['time']} on working days"
     assert await learning.detect_habits({"light.ceiling": _changes("light.ceiling", 6, 40, 21)}) == []  # no duplicates
     client = await hass_ws_client(hass)
     await client.send_json_auto_id({"type": "homeai/learning/status"})

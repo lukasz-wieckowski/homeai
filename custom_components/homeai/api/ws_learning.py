@@ -8,6 +8,7 @@ from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant
 import voluptuous as vol
 
+from ..schedule.scheduler import PlanError
 from .websocket import TYPE, command, person_of, resident
 
 Conn = websocket_api.ActiveConnection
@@ -50,7 +51,11 @@ def _may_change(rt: Any, connection: Conn, fact: dict[str, Any] | None) -> bool:
 async def ws_approve(hass: HomeAssistant, connection: Conn, msg: dict[str, Any], rt: Any) -> None:
     if not resident(rt, connection, msg):
         return
-    proposal = await rt.module("learning").approve(msg["proposal_id"], connection.user.id)
+    try:
+        proposal = await rt.module("learning").approve(msg["proposal_id"], connection.user.id)
+    except PlanError as err:
+        connection.send_error(msg["id"], "invalid_format", str(err))
+        return
     if proposal is None:
         connection.send_error(msg["id"], "not_found", "No such pending proposal")
         return

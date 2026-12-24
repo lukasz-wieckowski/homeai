@@ -12,7 +12,9 @@ with the same `id` clears it. Severity 4 (critical) is for danger to people and 
 
 **Entity attribute** `homeai_signals`: any entity may expose a list of
 `{id, title, severity, category?, description?, need?, group?}`; HomeAI reads it on every evaluation and
-removes signals that disappear from the list.
+removes signals that disappear from the list. The same signal (`id` and `title`) on several entities of one device
+counts once, so it can also sit on an entity that stays available when the main one does not. A `problem` sensor
+with signals of its own is not reported a second time as a general problem.
 
 ## Events
 
@@ -148,7 +150,8 @@ being watched.
 
 `blueprints/automation/homeai/` contains:
 
-- **notification_to_awtrix.yaml**: show HomeAI notifications on an AWTRIX clock over MQTT.
+- **notification_to_awtrix.yaml**: show HomeAI notifications on an AWTRIX clock over MQTT, with your own colour and
+  icon per severity.
 - **notification_to_notify.yaml**: send HomeAI notifications to any notify entity (a TV, a tablet, a display).
 
 ## LLM API

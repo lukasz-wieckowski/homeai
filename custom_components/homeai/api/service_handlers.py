@@ -55,10 +55,10 @@ async def clear_signal(rt: Any, call: ServiceCall) -> ServiceResponse | None:
 
 
 def _situation_ids(rt: Any, call: ServiceCall) -> list[str]:
-    engine = _module(rt, "situations")
-    if call.data.get("situation_id"):
-        return [call.data["situation_id"]]
-    return [s.id for s in engine.open()]
+    situation_id, everything = call.data.get("situation_id", "").strip(), call.data.get("all", False)
+    if bool(situation_id) == everything:
+        raise ServiceValidationError(translation_domain=DOMAIN, translation_key="situation_required")
+    return [s.id for s in _module(rt, "situations").open()] if everything else [situation_id]
 
 
 async def acknowledge(rt: Any, call: ServiceCall) -> ServiceResponse | None:
@@ -91,7 +91,7 @@ async def send_digest(rt: Any, call: ServiceCall) -> ServiceResponse | None:
     return {"sent": sent}
 
 
-SITUATION = vol.Optional("situation_id")
+SITUATIONS = {vol.Optional("situation_id"): cv.string, vol.Optional("all"): cv.boolean}
 SERVICES.extend(
     [
         ServiceDef(
@@ -117,14 +117,12 @@ SERVICES.extend(
         ServiceDef(
             "clear_signal", clear_signal, vol.Schema({vol.Required("id"): cv.string}), SupportsResponse.OPTIONAL
         ),
-        ServiceDef("acknowledge", acknowledge, vol.Schema({SITUATION: cv.string}), SupportsResponse.OPTIONAL),
-        ServiceDef("handle", handle, vol.Schema({SITUATION: cv.string}), SupportsResponse.OPTIONAL),
+        ServiceDef("acknowledge", acknowledge, vol.Schema(SITUATIONS), SupportsResponse.OPTIONAL),
+        ServiceDef("handle", handle, vol.Schema(SITUATIONS), SupportsResponse.OPTIONAL),
         ServiceDef(
             "snooze",
             snooze,
-            vol.Schema(
-                {SITUATION: cv.string, vol.Optional("minutes"): vol.All(vol.Coerce(int), vol.Range(min=1, max=10080))}
-            ),
+            vol.Schema({**SITUATIONS, vol.Optional("minutes"): vol.All(vol.Coerce(int), vol.Range(min=1, max=10080))}),
             SupportsResponse.OPTIONAL,
         ),
         ServiceDef(

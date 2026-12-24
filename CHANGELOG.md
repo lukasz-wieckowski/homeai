@@ -3,6 +3,26 @@
 All notable changes to HomeAI are documented here. The project follows
 [Semantic Versioning](https://semver.org/).
 
+## [1.8.0]
+
+### Added
+- Each item of `sensor.homeai_situations` has `kind`, `entities` (up to five) and `area_id` (#31).
+- The AWTRIX blueprint takes a colour and an icon for every severity (#32).
+- The Home plan's WebSocket list includes the `end` of what other integrations plan (#28).
+
+### Changed
+- **`homeai.acknowledge`, `handle` and `snooze` need a `situation_id` or `all: true`.** Calls without either are
+  refused instead of acting on every open situation; automations that relied on it need `all: true` (#27).
+- The plan refuses an action for an entity that does not exist or does not belong to the action's domain (#30).
+
+### Fixed
+- A plant counts once and by its own minimum: the sensor in its pot, the Plant integration's copy of it and its “dry
+  soil” flag no longer open situations of their own (#24, #25).
+- Habit proposals say what would happen in words (“Turn on the light: Hallway at 06:40 …”) (#26).
+- Editing someone's presence exception, also in the calendar, keeps its author (#29).
+- A signal that several entities of one device publish in `homeai_signals` counts once, and their problem sensor is
+  not reported again.
+
 ## [1.7.1]
 
 ### Fixed

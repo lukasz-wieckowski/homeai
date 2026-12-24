@@ -23,6 +23,7 @@ class FakeHeat:
         self.weekly: dict[str, list[dict[str, Any]]] = {}
         self.calls: list[ServiceCall] = []
         self.minutes: float | None = 40
+        self.enabled = True
         for name, handler, response in (
             ("add_override", self._add, SupportsResponse.OPTIONAL),
             ("remove_override", self._remove, SupportsResponse.NONE),
@@ -129,7 +130,7 @@ class FakeHeat:
 
     async def _get(self, call: ServiceCall) -> ServiceResponse:
         return {
-            e: {"enabled": True, "weekly": list(self.weekly[e]), "overrides": list(self.overrides[e].values())}
+            e: {"enabled": self.enabled, "weekly": list(self.weekly[e]), "overrides": list(self.overrides[e].values())}
             for e in self._entities(call)
         }
 

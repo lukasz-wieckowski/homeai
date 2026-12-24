@@ -16,6 +16,9 @@ Calendar reasons start at the event's start (sent up to `heating.lead_hours` ahe
 time) and end with it. Live reasons have no known end: their override runs `heating.rolling_hours` ahead and is
 renewed while the reason lasts. One thermostat carries at most one HomeAI override at a time: a reason higher in the
 table trims a lower one around it, and what is left of the lower one comes back when the higher one ends.
+
+The reasons that save heat (`away`, `vacation_mode`, `nobody_home`) never warm the home up: while the thermostat would
+hold less than the preset without HomeAI, the override carries that lower value.
 """
 
 from __future__ import annotations
@@ -29,6 +32,7 @@ from .contract import Thermostat, override_id
 
 PRIORITY = ("guests", "away", "vacation_mode", "nobody_home", "activity", "sick", "home_office")
 ROLLING = frozenset({"vacation_mode", "nobody_home", "activity"})
+SAVING = frozenset({"away", "vacation_mode", "nobody_home"})
 MIN_LENGTH = timedelta(minutes=5)
 
 
@@ -41,6 +45,7 @@ class Intent:
     start: datetime  # UTC; at or before now = from now on
     end: datetime
     reason: str
+    cooler: str | float | None = None  # a preset or °C the thermostat would hold anyway, below `preset`
 
     @property
     def rolling(self) -> bool:

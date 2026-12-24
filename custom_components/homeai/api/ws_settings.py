@@ -82,7 +82,8 @@ def ws_set(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg:
         is_admin=connection.user.is_admin,
     )
     rt.journal.add("setting", rt.text("journal|setting_changed", key=msg["key"]), actor=user_name(hass, connection))
-    connection.send_result(msg["id"], {"value": value, "source": rt.settings.source(msg["key"])})
+    source = rt.settings.source(msg["key"]) if skey == "global" else skey
+    connection.send_result(msg["id"], {"value": value, "source": source})
 
 
 @command({TYPE: "homeai/settings/reset", vol.Required("key"): str, SCOPE: str}, admin=True)

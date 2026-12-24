@@ -25,6 +25,7 @@
       "valve.close_valve": "Zamknij zawór: {targets}",
       "valve.open_valve": "Otwórz zawór: {targets}",
       "add_override": "Nadpisanie ogrzewania {targets}: {preset_mode}",
+      "add_override_temperature": "Nadpisanie ogrzewania {targets}: {temperature} °C",
       "remove_override": "Zdjęcie nadpisania ogrzewania: {targets}",
       "set_schedule": "Nowy tygodniowy harmonogram ogrzewania: {targets}",
       "number.set_value": "Ustaw {targets} na {value}"
@@ -427,6 +428,23 @@
     "chat": "Rozmowa",
     "plan": "Plan domu",
     "situations": "{name}"
+  },
+  "plant": {
+    "moisture": "wilgotność gleby",
+    "temperature": "temperatura",
+    "soil_temperature": "temperatura gleby",
+    "humidity": "wilgotność powietrza",
+    "conductivity": "żyzność gleby",
+    "illuminance": "światło",
+    "brightness": "światło",
+    "dli": "światło w ciągu dnia",
+    "co2": "CO₂",
+    "vpd": "suchość powietrza (VPD)",
+    "battery": "bateria",
+    "low": "{name} {value} (za mało)",
+    "high": "{name} {value} (za dużo)",
+    "low_limit": "{name} {value} (min. {limit})",
+    "high_limit": "{name} {value} (maks. {limit})"
   },
   "presence": {
     "away": "Poza domem",
@@ -1125,7 +1143,7 @@
     },
     "heating.away_preset": {
       "label": "Preset na wyjazd",
-      "description": "Preset, gdy cały dom wyjechał według kalendarza obecności albo włączony jest tryb urlopu."
+      "description": "Preset, gdy cały dom wyjechał według kalendarza obecności albo włączony jest tryb urlopu. Gdy harmonogram ma chłodniej, zostaje temperatura z harmonogramu."
     },
     "heating.enabled": {
       "label": "Ogrzewanie z HomeAI",
@@ -1149,7 +1167,7 @@
     },
     "heating.nobody_home_preset": {
       "label": "Preset, gdy nikogo nie ma",
-      "description": "Preset, gdy nikogo nie ma w domu."
+      "description": "Preset, gdy nikogo nie ma w domu. Gdy harmonogram ma chłodniej, zostaje temperatura z harmonogramu."
     },
     "heating.presence_overrides": {
       "label": "Nadpisania z obecności",
@@ -1881,12 +1899,14 @@
       "title_many": "{count} {count:plural:rzecz otwarta|rzeczy otwarte|rzeczy otwartych} w nocy"
     },
     "plant_dry": {
+      "description_item": "{name}: {level}",
       "title": "Podlej roślinę: {name}",
       "title_many": "{count} {count:plural:roślina potrzebuje|rośliny potrzebują|roślin potrzebuje} wody",
       "description": "Wilgotność gleby {level} · {where}"
     },
     "plant_problem": {
-      "description": "{problem} · {where}",
+      "description_item": "{name}: {problem}",
+      "description": "{problem_first} · {where}",
       "title": "Roślina wymaga uwagi: {name}",
       "title_many": "{count} {count:plural:roślina wymaga|rośliny wymagają|roślin wymaga} uwagi"
     },

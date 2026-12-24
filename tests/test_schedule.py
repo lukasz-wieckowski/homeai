@@ -34,6 +34,9 @@ def test_when_validation(hass: HomeAssistant) -> None:
     assert validate_when({"kind": "daily", "time": "7:05"}) == {"kind": "daily", "time": "07:05"}
     with pytest.raises(ValueError):
         validate_when({"kind": "weekly", "time": "07:00", "days": [7]})
+    for time in ("", "7", "25:00", "soon"):
+        with pytest.raises(ValueError, match=r"^when\.time is HH:MM$"):
+            validate_when({"kind": "daily", "time": time})
     with pytest.raises(ValueError):
         validate_when({"kind": "once", "time": "07:00", "date": "tomorrow"})
     weekly = validate_when({"kind": "weekly", "time": "08:00", "days": [0, 2]})

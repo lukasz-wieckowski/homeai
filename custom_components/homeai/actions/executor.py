@@ -150,7 +150,7 @@ class Executor:
             entry = self.hass.config_entries.async_get_entry(str(request.data.get("entry_id") or ""))
             values["entry"] = entry.title if entry else request.data.get("entry_id", "")
         # Plain words for common actions (“Set Thermostat to 24 °C”); the service name for everything else.
-        for key in (f"{request.domain}.{request.service}", request.service):
+        for key in (f"{request.domain}.{request.service}", request.service, f"{request.service}_temperature"):
             if i18n.has(self.rt.language, f"actions|services|{key}"):
                 text = self.rt.text(f"actions|services|{key}", targets=names, **values)
                 if "{" not in text:

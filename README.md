@@ -516,7 +516,7 @@ thermostat keeps its own weekly schedule; HomeAI never has a heating plan of its
   | guests | common spaces | `comfort` |
   | working from home | the person's workplace | `comfort` |
   | sickness | everywhere | `comfort` |
-  | nobody home for an hour (setting) | everywhere, until someone is back | `eco` |
+  | nobody home for an hour (setting) | everywhere, until someone is back | `eco`, or the schedule when it is cooler |
   | someone active in a room (an entity labelled *HomeAI: activity*, e.g. a desk's power above 20 W) | that room | `comfort`, or a lower valve limit |
 
   Each override goes to the thermostat with `source: homeai` and a reason, through the policy as a device action

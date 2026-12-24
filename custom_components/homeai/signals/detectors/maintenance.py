@@ -9,7 +9,7 @@ from ...repair.restart import asks_for_restart, restart_button
 from ...world import Role
 from ..base import Category, DetectionContext, Detector, Need, Signal
 from .external import ATTRIBUTE as SIGNALS_ATTRIBUTE
-from .plants import covered_problem_sensors, dry_level, find_plants, is_dry, reports_only_dry_soil
+from .plants import covered_problem_sensors, dry_level, find_plants, is_dry, reported_problems, reports_only_dry_soil
 from .util import UNAVAILABLE, area_of, clock, critical, device_of, name, setting, state, where
 
 
@@ -166,7 +166,7 @@ class ProblemDetector(Detector):
                     since=s.last_changed,
                     data={
                         "name": name(ctx, entity_id),
-                        "problem": str(s.attributes.get("problem") or ""),
+                        "problems": reported_problems(ctx, s),
                         "where": where(ctx, area_id=area),
                     },
                     need=Need.MEMBER,

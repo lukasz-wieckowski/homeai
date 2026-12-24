@@ -103,3 +103,36 @@ async def test_a_probe_without_a_plant(hass: HomeAssistant) -> None:
     assert await situations(hass, rt) == [("plant_dry", ("sensor.probe",))]
     home.set("sensor.probe", "30")
     assert await situations(hass, rt) == [("problem_entity", ("binary_sensor.probe_dry",))]
+
+
+WET = {"sensor_type": "moisture", "status": "High", "current": "61.0", "min": "20.0", "max": "60.0"}
+
+
+async def test_a_plant_says_what_is_wrong(hass: HomeAssistant) -> None:
+    home = standard_home(hass)
+    plant(home, "fern", "61", "20", [WET], "off")
+    rt = await setup_homeai(hass)
+    await settle(hass, rt)
+    [s] = rt.module("situations").open()
+    assert s.description("en") == "Soil moisture 61% (max. 60%) · Living room"
+    assert s.description("pl") == "Wilgotność gleby 61% (maks. 60%) · Living room"
+    plant(home, "ivy", "70", "20", [{**WET, "current": "70"}, {**HOT, "current": None}], "off")
+    await settle(hass, rt)
+    [s] = rt.module("situations").open()
+    assert s.title("en") == "2 plants need attention"
+    assert s.description("en") == (
+        "Fern: soil moisture 61% (max. 60%); Ivy: soil moisture 70% (max. 60%), temperature (too high)"
+    )
+
+
+async def test_core_plant_says_what_is_wrong(hass: HomeAssistant) -> None:
+    standard_home(hass)
+    attrs = {"friendly_name": "Fern", "problem": "conductivity low, brightness high", "conductivity": 120}
+    hass.states.async_set("plant.fern", "problem", attrs)
+    rt = await setup_homeai(hass)
+    await settle(hass, rt)
+    [s] = rt.module("situations").open()
+    assert s.description("en") == "Soil fertility 120 µS/cm (too low), light (too high)"
+    hass.states.async_set("plant.fern", "problem", {"friendly_name": "Fern"})
+    await settle(hass, rt)
+    assert s.description("en") == ""

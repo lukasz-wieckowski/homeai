@@ -52,7 +52,7 @@ async def test_scope_overrides(hass: HomeAssistant, hass_ws_client) -> None:
     key = "detectors.battery.threshold"
     await client.send_json_auto_id({"type": "homeai/settings/set", "key": key, "value": 35, "scope": "area:kitchen"})
     msg = await client.receive_json()
-    assert msg["success"]
+    assert msg["result"] == {"value": 35, "source": "area:kitchen"}
     await client.send_json_auto_id({"type": "homeai/settings/scope", "scope": "area:kitchen"})
     msg = await client.receive_json()
     assert msg["result"]["values"] == {key: 35}

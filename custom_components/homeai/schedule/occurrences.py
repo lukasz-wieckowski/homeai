@@ -22,7 +22,10 @@ def validate_when(when: Any) -> dict[str, Any]:
     kind = when["kind"]
     out: dict[str, Any] = {"kind": kind}
     if kind in ("once", "daily", "weekly"):
-        out["time"] = parse_time(str(when.get("time", ""))).strftime("%H:%M")
+        try:
+            out["time"] = parse_time(str(when.get("time", ""))).strftime("%H:%M")
+        except ValueError as err:
+            raise ValueError("when.time is HH:MM") from err
     if kind == "once":
         try:
             out["date"] = date.fromisoformat(str(when.get("date"))).isoformat()

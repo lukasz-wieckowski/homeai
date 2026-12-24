@@ -25,6 +25,7 @@
       "valve.close_valve": "Close the valve: {targets}",
       "valve.open_valve": "Open the valve: {targets}",
       "add_override": "Heating override for {targets}: {preset_mode}",
+      "add_override_temperature": "Heating override for {targets}: {temperature} °C",
       "remove_override": "Remove the heating override: {targets}",
       "set_schedule": "New weekly heating schedule: {targets}",
       "number.set_value": "Set {targets} to {value}"
@@ -427,6 +428,23 @@
     "chat": "Chat",
     "plan": "Home plan",
     "situations": "{name}"
+  },
+  "plant": {
+    "moisture": "soil moisture",
+    "temperature": "temperature",
+    "soil_temperature": "soil temperature",
+    "humidity": "humidity",
+    "conductivity": "soil fertility",
+    "illuminance": "light",
+    "brightness": "light",
+    "dli": "daily light",
+    "co2": "CO₂",
+    "vpd": "air dryness (VPD)",
+    "battery": "battery",
+    "low": "{name} {value} (too low)",
+    "high": "{name} {value} (too high)",
+    "low_limit": "{name} {value} (min. {limit})",
+    "high_limit": "{name} {value} (max. {limit})"
   },
   "presence": {
     "away": "Away",
@@ -1125,7 +1143,7 @@
     },
     "heating.away_preset": {
       "label": "Preset for trips",
-      "description": "Preset while the whole household is away by the presence calendar, or vacation mode is on."
+      "description": "Preset while the whole household is away by the presence calendar, or vacation mode is on. When the schedule is cooler, the schedule's temperature stays."
     },
     "heating.enabled": {
       "label": "Heating with HomeAI",
@@ -1149,7 +1167,7 @@
     },
     "heating.nobody_home_preset": {
       "label": "Preset when nobody is home",
-      "description": "Preset while nobody is home."
+      "description": "Preset while nobody is home. When the schedule is cooler, the schedule's temperature stays."
     },
     "heating.presence_overrides": {
       "label": "Overrides from presence",
@@ -1881,12 +1899,14 @@
       "title_many": "{count} things open at night"
     },
     "plant_dry": {
+      "description_item": "{name}: {level}",
       "title": "Water the plant: {name}",
       "title_many": "{count} plants need water",
       "description": "Soil moisture {level} · {where}"
     },
     "plant_problem": {
-      "description": "{problem} · {where}",
+      "description_item": "{name}: {problem}",
+      "description": "{problem_first} · {where}",
       "title": "Plant needs attention: {name}",
       "title_many": "{count} plants need attention"
     },

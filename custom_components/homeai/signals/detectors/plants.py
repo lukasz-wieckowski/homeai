@@ -13,6 +13,16 @@ from ..base import DetectionContext
 from .util import UNAVAILABLE, device_of, setting, state
 
 _MINIMUM = re.compile(r"(^|[-_])min[-_](soil[-_])?moisture$")
+_UNITS = {
+    "moisture": "%",
+    "humidity": "%",
+    "battery": "%",
+    "conductivity": " µS/cm",
+    "illuminance": " lx",
+    "brightness": " lx",
+    "co2": " ppm",
+    "vpd": " kPa",
+}
 _DRY_FLAG = re.compile(r"(^|[-_.])(dry|needs?_water|low_(soil_)?moisture)([-_]|$)")
 
 
@@ -86,6 +96,35 @@ def reports_only_dry_soil(s: State) -> bool:
     else:
         found = {tuple(p.split()) for p in str(s.attributes.get("problem") or "").split(",")} - {(), ("none",)}
     return found <= {("moisture", "low")}
+
+
+def reported_problems(ctx: DetectionContext, s: State) -> list[dict[str, str]]:
+    """What the plant complains about: `what`, `status` (low, high) and, when known, `value` and `limit`."""
+    listed = s.attributes.get("problems")
+    if isinstance(listed, list):
+        found = [
+            (p.get("sensor_type"), p.get("status"), p.get("current"), p.get("min"), p.get("max"))
+            for p in listed
+            if isinstance(p, dict)
+        ]
+    else:
+        pairs = [p.rsplit(None, 1) for p in str(s.attributes.get("problem") or "").split(",")]
+        found = [(p[0].strip(), p[1], s.attributes.get(p[0].strip()), None, None) for p in pairs if len(p) == 2]
+    out = []
+    for what, reported, value, low, high in found:
+        status = str(reported).lower()
+        if status not in ("low", "high"):
+            continue
+        degrees = ctx.hass.config.units.temperature_unit
+        unit = _UNITS.get(str(what), f" {degrees}" if "temperature" in str(what) else "")
+        item = {"what": str(what), "status": status}
+        for key, number in (("value", value), ("limit", low if status == "low" else high)):
+            try:
+                item[key] = f"{float(number):g}{unit}"
+            except TypeError, ValueError:
+                continue
+        out.append(item)
+    return out
 
 
 def covered_problem_sensors(ctx: DetectionContext, plants: list[Plant]) -> set[str]:

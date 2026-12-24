@@ -409,7 +409,7 @@
             },
             "data_description": {
               "detectors_watering_enabled": "Watch soil moisture sensors and say when plants need water.",
-              "detectors_watering_min": "Below this soil moisture a plant needs water.",
+              "detectors_watering_min": "Below this soil moisture a plant needs water. A plant with its own minimum (Plant integration) uses that one.",
               "detectors_watering_severity": "Severity 0–3 of a plant that needs water (0 journal only, 3 urgent; only safety can be critical)."
             }
           },
@@ -1230,7 +1230,7 @@
               "detectors_battery_safety_severity": "Severity 0–3 of low battery in a safety device (0 journal only, 3 urgent; only safety can be critical).",
               "detectors_consumables_percent": "Report consumables with this much life left or less.",
               "detectors_consumables_severity": "Severity 0–3 of consumable (0 journal only, 3 urgent; only safety can be critical).",
-              "detectors_watering_min": "Below this soil moisture a plant needs water.",
+              "detectors_watering_min": "Below this soil moisture a plant needs water. A plant with its own minimum (Plant integration) uses that one.",
               "detectors_watering_severity": "Severity 0–3 of a plant that needs water (0 journal only, 3 urgent; only safety can be critical).",
               "detectors_problems_severity": "Severity 0–3 of device problem (0 journal only, 3 urgent; only safety can be critical).",
               "detectors_problems_plant_severity": "Severity 0–3 of plant problem (0 journal only, 3 urgent; only safety can be critical).",
@@ -1979,6 +1979,9 @@
     },
     "memory_not_yours": {
       "message": "Only an administrator or the person who said it can change this."
+    },
+    "situation_required": {
+      "message": "Give the ID of a situation, or turn on “All” for every open one."
     }
   },
   "entity": {
@@ -2145,11 +2148,15 @@
     },
     "acknowledge": {
       "name": "Acknowledge",
-      "description": "“Got it”: stops notifications for a situation, or for all open situations when none is given.",
+      "description": "“Got it”: stops notifications for a situation, or for all open situations when “All” is on.",
       "fields": {
         "situation_id": {
           "name": "Situation ID",
-          "description": "Leave empty for all open situations."
+          "description": "The situation. Leave it out only together with “All”."
+        },
+        "all": {
+          "name": "All",
+          "description": "Every open situation, alarms included. Cannot be combined with a situation ID."
         }
       }
     },
@@ -2159,7 +2166,11 @@
       "fields": {
         "situation_id": {
           "name": "Situation ID",
-          "description": "Leave empty for all open situations."
+          "description": "The situation. Leave it out only together with “All”."
+        },
+        "all": {
+          "name": "All",
+          "description": "Every open situation, alarms included. Cannot be combined with a situation ID."
         }
       }
     },
@@ -2169,7 +2180,11 @@
       "fields": {
         "situation_id": {
           "name": "Situation ID",
-          "description": "Leave empty for all open situations."
+          "description": "The situation. Leave it out only together with “All”."
+        },
+        "all": {
+          "name": "All",
+          "description": "Every open situation, alarms included. Cannot be combined with a situation ID."
         },
         "minutes": {
           "name": "Minutes",

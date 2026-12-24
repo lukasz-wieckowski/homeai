@@ -8,6 +8,8 @@ from datetime import timedelta
 from ...repair.restart import asks_for_restart, restart_button
 from ...world import Role
 from ..base import Category, DetectionContext, Detector, Need, Signal
+from .external import ATTRIBUTE as SIGNALS_ATTRIBUTE
+from .plants import covered_problem_sensors, dry_level, find_plants, is_dry, reports_only_dry_soil
 from .util import UNAVAILABLE, area_of, clock, critical, device_of, name, setting, state, where
 
 
@@ -110,13 +112,15 @@ class ProblemDetector(Detector):
     """Binary sensors with the `problem` device class that are on, and plants reporting a problem."""
 
     key = "problems"
-    roles = (Role.PROBLEM, Role.PLANT)
+    roles = (Role.PROBLEM, Role.PLANT, Role.SOIL_MOISTURE)
 
     def evaluate(self, ctx: DetectionContext) -> list[Signal]:
         out = []
-        for entity_id in sorted(ctx.world.with_role(Role.PROBLEM)):
+        plants = find_plants(ctx)
+        explained = bool(ctx.settings.get("detectors.external.attributes"))
+        for entity_id in sorted(ctx.world.with_role(Role.PROBLEM) - covered_problem_sensors(ctx, plants)):
             s = state(ctx, entity_id)
-            if s is None or s.state != "on":
+            if s is None or s.state != "on" or (explained and s.attributes.get(SIGNALS_ATTRIBUTE)):
                 continue
             area = area_of(ctx, entity_id)
             device_id = device_of(ctx, entity_id)
@@ -144,9 +148,10 @@ class ProblemDetector(Detector):
                     repair=repair,
                 )
             )
-        for entity_id in sorted(ctx.world.with_role(Role.PLANT)):
+        for plant in plants:
+            entity_id = plant.entity_id
             s = state(ctx, entity_id)
-            if s is None or s.state != "problem":
+            if s is None or s.state != "problem" or (is_dry(ctx, plant) and reports_only_dry_soil(s)):
                 continue
             area = area_of(ctx, entity_id)
             out.append(
@@ -211,39 +216,37 @@ class StaleSensorDetector(Detector):
 
 
 class WateringDetector(Detector):
-    """Soil moisture sensors below their limit: plants that need water, grouped into one situation."""
+    """Plants and soil moisture sensors below their limit, one signal per plant, grouped into one situation."""
 
     key = "watering"
-    roles = (Role.SOIL_MOISTURE,)
+    roles = (Role.SOIL_MOISTURE, Role.PLANT)
 
     def evaluate(self, ctx: DetectionContext) -> list[Signal]:
         out = []
-        for entity_id in sorted(ctx.world.with_role(Role.SOIL_MOISTURE)):
-            value = ctx.world.value(entity_id)
-            info = ctx.world.entity(entity_id)
-            if value is None or info is None or info.domain != "sensor" or (info.unit and info.unit != "%"):
-                continue
-            if value >= float(setting(ctx, "detectors.watering.min", entity_id)):
-                continue
-            area = area_of(ctx, entity_id)
-            device_id = device_of(ctx, entity_id)
-            out.append(
-                Signal(
-                    id=f"watering:{entity_id}",
-                    detector=self.key,
-                    kind="plant_dry",
-                    category=Category.MAINTENANCE,
-                    severity=int(setting(ctx, "detectors.watering.severity", entity_id)),
-                    entities=(entity_id,),
-                    device_id=device_id,
-                    area_id=area,
-                    data={
-                        "name": ctx.world.device_name(device_id) if device_id else name(ctx, entity_id),
-                        "where": where(ctx, area_id=area),
-                        "level": f"{round(value)}%",
-                    },
-                    need=Need.MEMBER,
-                    root="watering",
-                )
-            )
+        of_plants: set[str] = set()
+        for plant in find_plants(ctx):
+            of_plants |= plant.sensors
+            if plant.soil and (value := dry_level(ctx, plant.soil, plant.minimum)) is not None:
+                out.append(self._signal(ctx, plant.entity_id, plant.soil, value, name(ctx, plant.entity_id)))
+        for entity_id in sorted(ctx.world.with_role(Role.SOIL_MOISTURE) - of_plants):
+            if (value := dry_level(ctx, entity_id)) is not None:
+                device_id = device_of(ctx, entity_id)
+                title = ctx.world.device_name(device_id) if device_id else name(ctx, entity_id)
+                out.append(self._signal(ctx, entity_id, entity_id, value, title))
         return out
+
+    def _signal(self, ctx: DetectionContext, subject: str, sensor: str, value: float, title: str) -> Signal:
+        area = area_of(ctx, subject) or area_of(ctx, sensor)
+        return Signal(
+            id=f"watering:{subject}",
+            detector=self.key,
+            kind="plant_dry",
+            category=Category.MAINTENANCE,
+            severity=int(setting(ctx, "detectors.watering.severity", sensor)),
+            entities=tuple(dict.fromkeys((subject, sensor))),
+            device_id=device_of(ctx, subject),
+            area_id=area,
+            data={"name": title, "where": where(ctx, area_id=area), "level": f"{round(value)}%"},
+            need=Need.MEMBER,
+            root="watering",
+        )

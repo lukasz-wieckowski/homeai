@@ -94,6 +94,7 @@ class PresenceExceptions:
         start, end = parse_moment(raw["start"]), parse_moment(raw["end"], end=True)
         if end <= start:
             raise ValueError("end_before_start")
+        existing = self.items.get(item_id or "")
         item = {
             "id": item_id or ulid_util.ulid_now().lower(),
             "kind": kind,
@@ -101,7 +102,7 @@ class PresenceExceptions:
             "start": start.isoformat(timespec="seconds"),
             "end": end.isoformat(timespec="seconds"),
             "note": str(raw.get("note") or "")[:300],
-            "author": author,
+            "author": existing.get("author") if existing else author,
         }
         self.items[item["id"]] = item
         self.rt.journal.add("schedule", self.rt.text("journal|presence_saved", what=self.describe(item)))

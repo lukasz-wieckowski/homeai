@@ -541,7 +541,7 @@ All presets and timings are in the options (*Configure → Heating*), presets al
 
 | Entity | Purpose |
 |---|---|
-| `sensor.homeai_situations` | Number of open situations that need attention; attribute `situations` with the list |
+| `sensor.homeai_situations` | Number of open situations that need attention; attribute `situations` with the list (title, kind, severity, category, up to five entities, area…) |
 | `binary_sensor.homeai_attention_needed` | On while something of severity 2+ is not acknowledged |
 | `event.homeai_situation`, `event.homeai_notification` | Lifecycle and notification events for automations and displays |
 | `calendar.homeai_plan`, `calendar.homeai_presence` | The plan and presence exceptions |
@@ -560,7 +560,7 @@ All presets and timings are in the options (*Configure → Heating*), presets al
 | `homeai.ask` | Ask HomeAI in the caller's account; the answer is returned (`reply`, `actions`) |
 | `homeai.watch` | “Tell me when”: `entity_id`, `condition` (state, not_state, above, below, changes), `value`, `message`, `hours` |
 | `homeai.report_signal` / `homeai.clear_signal` | Report or clear your own signal (see below) |
-| `homeai.acknowledge` / `handle` / `snooze` / `dismiss` | React to a situation by `situation_id` |
+| `homeai.acknowledge` / `handle` / `snooze` / `dismiss` | React to a situation by `situation_id`; all but `dismiss` also take `all: true` for every open one |
 | `homeai.approve` / `deny` | Decide an approval request |
 | `homeai.undo` | Undo an action HomeAI ran |
 | `homeai.plan_add` / `plan_remove` / `plan_skip` | Edit the plan |

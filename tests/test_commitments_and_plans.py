@@ -140,6 +140,7 @@ async def test_plans_from_other_integrations(hass: HomeAssistant, hass_ws_client
     await client.send_json_auto_id({"type": "homeai/plan/list", "days": 2})
     msg = await client.receive_json()
     assert msg["result"]["occurrences"][0]["external"] is True
+    assert msg["result"]["occurrences"][0]["end"] == item["end"]
     rt.settings.set("schedule.external_plans", False)
     assert scheduler.external(now, now + timedelta(days=1)) == []
 

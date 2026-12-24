@@ -27,6 +27,55 @@ blueprint:
           min: 5
           max: 120
           unit_of_measurement: s
+    look:
+      name: Colours and icons
+      icon: mdi:palette
+      collapsed: true
+      input:
+        color_4:
+          name: "Colour: severity 4 (critical)"
+          default: [255, 0, 0]
+          selector:
+            color_rgb:
+        icon_4:
+          name: "Icon: severity 4 (critical)"
+          description: ID or file name of an icon on the clock; empty for none.
+          default: ""
+          selector:
+            text:
+        color_3:
+          name: "Colour: severity 3 (urgent)"
+          default: [255, 140, 0]
+          selector:
+            color_rgb:
+        icon_3:
+          name: "Icon: severity 3 (urgent)"
+          description: ID or file name of an icon on the clock; empty for none.
+          default: ""
+          selector:
+            text:
+        color_2:
+          name: "Colour: severity 2"
+          default: [0, 163, 255]
+          selector:
+            color_rgb:
+        icon_2:
+          name: "Icon: severity 2"
+          description: ID or file name of an icon on the clock; empty for none.
+          default: ""
+          selector:
+            text:
+        color_1:
+          name: "Colour: severity 1"
+          default: [34, 197, 94]
+          selector:
+            color_rgb:
+        icon_1:
+          name: "Icon: severity 1"
+          description: ID or file name of an icon on the clock; empty for none.
+          default: ""
+          selector:
+            text:
 
 mode: queued
 max: 10
@@ -41,11 +90,17 @@ variables:
   duration: !input duration
   data: "{{ trigger.event.data }}"
   colors:
-    "4": "#FF0000"
-    "3": "#FF8C00"
-    "2": "#00A3FF"
-    "1": "#22C55E"
-    "0": "#FFFFFF"
+    "4": !input color_4
+    "3": !input color_3
+    "2": !input color_2
+    "1": !input color_1
+    "0": [255, 255, 255]
+  icons:
+    "4": !input icon_4
+    "3": !input icon_3
+    "2": !input icon_2
+    "1": !input icon_1
+    "0": ""
 
 actions:
   - choose:
@@ -57,13 +112,15 @@ actions:
             data:
               topic: "{{ prefix }}/notify"
               payload: >-
-                {{ {
+                {% set severity = (data.severity | int(0)) | string %}
+                {% set look = {"icon": icons[severity]} if icons[severity] else {} %}
+                {{ dict({
                   "text": data.title,
-                  "color": colors[(data.severity | int(0)) | string],
+                  "color": colors[severity],
                   "duration": duration | int,
                   "hold": data.critical | default(false),
                   "rainbow": false
-                } | to_json }}
+                }, **look) | to_json }}
       - conditions:
           - condition: template
             # only a held (critical) notice needs dismissing; clearing another matter must not remove it

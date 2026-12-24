@@ -190,6 +190,48 @@ async def test_presence_exceptions_and_calendar(hass: HomeAssistant) -> None:
     assert person["person"] == "person.ben"
 
 
+async def test_editing_a_presence_exception_keeps_its_author(
+    hass: HomeAssistant, hass_ws_client, hass_admin_user, hass_read_only_user
+) -> None:
+    standard_home(hass)
+    rt = await setup_homeai(hass)
+    module = rt.module("presence_exceptions")
+    today = dt_util.now().date()
+    trip = {"kind": "vacation", "start": today.isoformat(), "end": (today + timedelta(days=2)).isoformat()}
+    item = module.save(trip, author=hass_read_only_user.id)
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id(
+        {"type": "homeai/presence/save", "exception_id": item["id"], "item": {**trip, "note": "By train"}}
+    )
+    result = (await client.receive_json())["result"]
+    assert (result["note"], result["author"]) == ("By train", hass_read_only_user.id)
+    assert module.save(trip, item["id"])["author"] == hass_read_only_user.id
+    assert module.save(trip, author=hass_admin_user.id)["author"] == hass_admin_user.id
+
+
+async def test_plan_refuses_entities_the_action_cannot_reach(hass: HomeAssistant) -> None:
+    standard_home(hass)
+    switches(hass)
+    for domain, service in (("light", "turn_on"), ("homeassistant", "turn_off"), ("heating", "boost")):
+        hass.services.async_register(domain, service, lambda call: None)
+    rt = await setup_homeai(hass)
+    scheduler = rt.module("scheduler")
+
+    async def save(service: str, entity_id: str, **more: object) -> dict:
+        action = {"service": service, "entity_ids": [entity_id]}
+        return await scheduler.save({"action": action, "when": {"kind": "daily", "time": "22:00"}, **more}, None)
+
+    with pytest.raises(PlanError, match=r"unknown_entity:switch\.gone"):
+        await save("switch.turn_off", "switch.gone")
+    with pytest.raises(PlanError, match=r"wrong_domain:light\.ceiling"):
+        await save("switch.turn_off", "light.ceiling")
+    assert not scheduler.entries
+    assert await save("switch.turn_off", "switch.coffee")
+    assert await save("homeassistant.turn_off", "light.ceiling")
+    assert await save("heating.boost", "switch.coffee")
+    assert (await save("switch.turn_off", "switch.gone", enabled=False))["enabled"] is False
+
+
 async def test_presence_calendar_create_from_title(hass: HomeAssistant, hass_ws_client) -> None:
     standard_home(hass)
     rt = await setup_homeai(hass)

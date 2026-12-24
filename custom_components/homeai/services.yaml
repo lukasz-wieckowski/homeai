@@ -58,16 +58,25 @@ acknowledge:
     situation_id:
       selector:
         text:
+    all:
+      selector:
+        boolean:
 handle:
   fields:
     situation_id:
       selector:
         text:
+    all:
+      selector:
+        boolean:
 snooze:
   fields:
     situation_id:
       selector:
         text:
+    all:
+      selector:
+        boolean:
     minutes:
       selector:
         number:

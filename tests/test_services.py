@@ -31,6 +31,7 @@ async def test_report_and_clear_signal(hass: HomeAssistant) -> None:
     assert hass.states.get("binary_sensor.homeai_attention_needed").state == "on"
     attrs = hass.states.get("sensor.homeai_situations").attributes
     assert attrs["situations"][0]["title"] == "Clean the washer filter"
+    assert attrs["situations"][0]["kind"] == "external"
 
     cleared = await hass.services.async_call(
         DOMAIN, "clear_signal", {"id": "filter"}, blocking=True, return_response=True
@@ -55,7 +56,13 @@ async def test_acknowledge_all_and_entities(hass: HomeAssistant) -> None:
     await hass.async_block_till_done()
     await rt.module("situations").process()
     await hass.async_block_till_done()
-    result = await hass.services.async_call(DOMAIN, "acknowledge", {}, blocking=True, return_response=True)
+    for service in ("acknowledge", "handle", "snooze"):
+        for data in ({}, {"situation_id": ""}, {"all": False}, {"situation_id": "x", "all": True}):
+            with pytest.raises(ServiceValidationError) as err:
+                await hass.services.async_call(DOMAIN, service, data, blocking=True, return_response=True)
+            assert err.value.translation_key == "situation_required"
+    assert not any(s.muted() or s.handled_by for s in rt.module("situations").open())
+    result = await hass.services.async_call(DOMAIN, "acknowledge", {"all": True}, blocking=True, return_response=True)
     assert len(result["acknowledged"]) == 2
     await hass.async_block_till_done()
     assert hass.states.get("binary_sensor.homeai_attention_needed").state == "off"

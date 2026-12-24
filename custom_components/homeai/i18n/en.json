@@ -88,7 +88,7 @@
     "settings_imported": "Settings imported ({count} {count:plural:value|values})"
   },
   "learning": {
-    "habit_title": "{what}: {action} at {time} on {days}",
+    "habit_title": "{what} at {time} on {days}",
     "habits_found": "Found {count} {count:plural:habit|habits} to propose",
     "review_actions": "Actions: {done} done, {undone} undone, {observed} only observed.",
     "review_approvals": "Requests: {approved} approved, {denied} refused, {expired} expired.",
@@ -1008,7 +1008,7 @@
       "label": "Plant watering: watch"
     },
     "detectors.watering.min": {
-      "description": "Below this soil moisture a plant needs water.",
+      "description": "Below this soil moisture a plant needs water. A plant with its own minimum (Plant integration) uses that one.",
       "label": "Soil moisture limit"
     },
     "detectors.watering.severity": {
